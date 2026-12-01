@@ -1,0 +1,93 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Домашки";
+}
+
+<h1 class="mb-4">📚 Домашки</h1>
+
+<form method="post" asp-page-handler="Add" class="card card-body mb-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-2">
+        <div class="col-md-5">
+            <select name="NewItem.Subject" class="form-select" required>
+                @foreach (var s in IndexModel.Subjects)
+                {
+                    <option value="@s">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <input name="NewItem.Title" class="form-control" placeholder="Что задали" required />
+        </div>
+        <div class="col-md-3">
+            <input name="NewItem.Deadline" type="date" class="form-control"
+                   value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-md-9">
+            <input name="NewItem.Description" class="form-control" placeholder="Детали (необязательно)" />
+        </div>
+        <div class="col-md-3 d-grid">
+            <button class="btn btn-primary">Добавить</button>
+        </div>
+    </div>
+</form>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-6">
+        <select name="FilterSubject" class="form-select">
+            <option value="">Все предметы</option>
+            @foreach (var s in IndexModel.Subjects)
+            {
+                <option value="@s" selected="@(Model.FilterSubject == s)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <select name="FilterStatus" class="form-select">
+            <option value="">Все</option>
+            <option value="active" selected="@(Model.FilterStatus == "active")">Активные</option>
+            <option value="overdue" selected="@(Model.FilterStatus == "overdue")">Просроченные</option>
+            <option value="done" selected="@(Model.FilterStatus == "done")">Сделанные</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-grid">
+        <button class="btn btn-outline-secondary">Фильтр</button>
+    </div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <p class="text-muted">Пока пусто 🎉</p>
+}
+
+@foreach (var h in Model.Items)
+{
+    var days = (h.Deadline.Date - DateTime.Today).Days;
+    var border = h.IsDone ? "border-success" : days < 0 ? "border-danger" : days <= 2 ? "border-warning" : "";
+    var label = h.IsDone ? "сделано" : days < 0 ? $"просрочено на {-days} дн." : days == 0 ? "сегодня!" : $"через {days} дн.";
+
+    <div class="card mb-2 @border">
+        <div class="card-body d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <div class="small text-muted">@h.Subject</div>
+                <div class="fw-bold @(h.IsDone ? "text-decoration-line-through text-muted" : "")">@h.Title</div>
+                @if (!string.IsNullOrWhiteSpace(h.Description))
+                {
+                    <div class="small">@h.Description</div>
+                }
+                <div class="small mt-1">⏰ @h.Deadline.ToString("dd.MM.yyyy") · @label</div>
+            </div>
+            <div class="d-flex gap-1">
+                <form method="post" asp-page-handler="Toggle" asp-route-id="@h.Id">
+                    <button class="btn btn-sm @(h.IsDone ? "btn-outline-secondary" : "btn-success")">
+                        @(h.IsDone ? "Вернуть" : "Готово")
+                    </button>
+                </form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@h.Id">
+                    <button class="btn btn-sm btn-outline-danger">✕</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
